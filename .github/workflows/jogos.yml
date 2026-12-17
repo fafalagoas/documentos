@@ -1,0 +1,28 @@
+# Atualiza jogos.json com os jogos de fafalagoas.com.br.
+# Roda a cada 3 horas, das 6h às 23h de Maceió, e também pelo botão "Run workflow" na aba Actions.
+name: Atualizar jogos do site da FAF
+on:
+  schedule:
+    - cron: '7 9-23/3,2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: jogos
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/jogos_faf.py
+      - name: Salvar se mudou
+        run: |
+          if git diff --quiet -- jogos.json; then echo "sem mudanças"; exit 0; fi
+          git config user.name "robo-central-faf"
+          git config user.email "robo-central-faf@users.noreply.github.com"
+          git add jogos.json
+          git commit -m "Jogos atualizados do site da FAF"
+          git push
